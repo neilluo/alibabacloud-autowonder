@@ -796,7 +796,7 @@ debug-log-upload 请求体: `{ "sizeBytes": 123, "sha256": "<64hex>", "truncated
 | POST | `/api/evolution/proposals/{id}/trial/start` | READ_WRITE | 手动把已有 proposal 放入 Trial |
 | POST | `/api/evolution/proposals/{id}/trial/evidence` | READ_WRITE | 记录候选在真实任务中的 PASS/FAIL |
 | POST | `/api/evolution/proposals/{id}/trial/decide` | READ_WRITE | 根据 Bayesian posterior 判定 CONTINUE_TRIAL / ADOPT / REJECT |
-| POST | `/api/evolution/proposals/{id}/release` | READ_WRITE | 只在 replay PASS 或 Trial ADOPT 后写 active 资产 |
+| POST | `/api/evolution/proposals/{id}/release` | READ_WRITE | 只在 replay PASS 或 Trial ADOPT 后写 active 资产；资产域仅限 `SKILL` 与 `REPO_RELATION`，见下方 release 说明 |
 
 ### POST /api/evolution/proposals/{id}/trial/evidence
 ```json
@@ -815,6 +815,31 @@ Trial decision 返回中包含：
   "expectedLift": 0.18
 }
 ```
+
+### POST /api/evolution/proposals/{id}/release
+
+前置条件：proposal 状态为 `APPROVED`，且 replay verdict 为 `PASS` 或 Trial decision 为 `ADOPT`。
+
+**资产域白名单**：release 只能把 `SKILL` 与 `REPO_RELATION` 两个域的候选写入 active 资产，其余域一律拒绝且不写入任何资产。
+
+| `assetType` | release 行为 |
+|---|---|
+| `REPO_RELATION` | 按 `candidatePatchJson` 创建仓库关系 |
+| `SKILL` | 按 `candidatePatchJson.mode` 创建或更新技能；`mode=UPDATE` 要求 proposal 带 `assetId`；`policyAction=RETIRE` 被拒绝（`evolution.retire_decision`），需显式的数字员工版本解绑/发布决策 |
+| `MEMORY` | **拒绝**，返回 `evolution.memory_retired`（记忆提案已停用，请使用规范记忆存储） |
+| 其他 | 拒绝，返回 `PARAM_INVALID` |
+
+写入前还会按资产域校验操作者写权限（`REPO_RELATION` → REPO 域，`SKILL` → SKILL 域）。
+
+`evolution.memory_direct` 是**提案创建入口**（`POST /api/evolution/orchestrate` 与 `POST /api/evolution/run`）对 `assetType=MEMORY` 的拒绝键，与 release 的 `evolution.memory_retired` 不是同一个键，两者不要混用。
+
+**Memory 的真实生效路径**（不经由 evolution release）：
+
+1. `POST /api/memories/{id}/review` 由人工 `ADOPT`，记忆状态变为 `ADOPTED`；
+2. 服务端按记忆 `scope`/`ownerRef` 解析目标数字员工，把该记忆绑定到其 DRAFT/PENDING_REVIEW 版本，并把该版本与数字员工状态置为 `PENDING_REVIEW`；数字员工尚无 online 版本时跳过绑定；
+3. **还必须批准并发布这个 `PENDING_REVIEW` 数字员工版本**。派发时按数字员工的 `onlineVersionId`（或已冻结的 `agentVersionId`）解析记忆绑定，版本未发布则 `onlineVersionId` 仍指向旧版本，该记忆对派发不可见。
+
+**release 不生成数字员工版本**：release 只写上述资源域，不创建 `agent_version`，也不改写 `businessBackground`（SOUL.md）或 `responsibilities`（AGENT.md）文本。`POST /api/evolution/proposals/{id}/agent-release` 是 release 的另一个入口，它先校验 gate（含 `CANARY`）再委托同一套 approve + release 逻辑，资产域白名单相同，同样不生成数字员工版本、不改写 SOUL/AGENT 文本。
 
 ## 24. 外部工单通用上报 API v1
 
