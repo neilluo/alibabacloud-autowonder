@@ -210,7 +210,7 @@ dispatch / conversation Token 仍锁定在自身工作空间：省略 `workspace
 |---|---|
 | MANUAL | 只保存 artifact，不自动沉淀 Memory，也不自动生成 Evolution Proposal |
 | ASSISTED | 默认模式。自动生成待审核 Memory / Proposal；Proposal 进入 Bayesian Trial，但不自动写 active 资产 |
-| AUTO_PROPOSAL | 自动生成候选并进入 Bayesian Trial；Trial 达到 ADOPT 后可显式 release，仍不静默写 active 资产 |
+| AUTO_PROPOSAL | 自动生成候选并进入 Bayesian Trial；Trial 达到 ADOPT 后可显式 release（资产域仅限 `SKILL` / `REPO_RELATION`，见第 23 节），仍不静默写 active 资产 |
 
 ### POST /api/agents/{id}/approve | /reject
 ```json
