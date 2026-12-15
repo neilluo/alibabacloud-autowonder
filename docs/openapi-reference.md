@@ -839,7 +839,7 @@ Trial decision 返回中包含：
 2. 服务端按记忆 `scope`/`ownerRef` 解析目标数字员工，把该记忆绑定到其 DRAFT/PENDING_REVIEW 版本，并把该版本与数字员工状态置为 `PENDING_REVIEW`；数字员工尚无 online 版本时跳过绑定；
 3. **还必须批准并发布这个 `PENDING_REVIEW` 数字员工版本**。派发时按数字员工的 `onlineVersionId`（或已冻结的 `agentVersionId`）解析记忆绑定，版本未发布则 `onlineVersionId` 仍指向旧版本，该记忆对派发不可见。
 
-**release 不生成数字员工版本**：release 只写上述资源域，不创建 `agent_version`，也不改写 `businessBackground`（SOUL.md）或 `responsibilities`（AGENT.md）文本。`POST /api/evolution/proposals/{id}/agent-release` 是 release 的另一个入口，它先校验 gate（含 `CANARY`）再委托同一套 approve + release 逻辑，资产域白名单相同，同样不生成数字员工版本、不改写 SOUL/AGENT 文本。
+**release 不生成数字员工版本**：release 只写上述资源域，不创建新的数字员工版本（`AgentVersionVO`），也不改写 `businessBackground`（SOUL.md）或 `responsibilities`（AGENT.md）文本。`POST /api/evolution/proposals/{id}/agent-release` 是 release 的另一个入口，它先校验 gate（含 `CANARY`）再委托同一套 approve + release 逻辑，资产域白名单相同，同样不生成数字员工版本、不改写 SOUL/AGENT 文本。
 
 ## 24. 外部工单通用上报 API v1
 
